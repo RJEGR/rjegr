@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ricardo GR</title>
+  <meta name="description" content="Bioinformatics software engineer and computational biologist building production-grade genomic pipelines." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ink: '#1f2328',
+            paper: '#fbfbfa',
+            accent: {
+              DEFAULT: '#0E7C7B',
+              soft: '#e6f3f1',
+              deep: '#1B4965',
+            },
+          },
+          maxWidth: { content: '52rem' },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    .link-underline {
+      background-image: linear-gradient(currentColor, currentColor);
+      background-size: 0% 1.5px;
+      background-position: 0 100%;
+      background-repeat: no-repeat;
+      transition: background-size .28s ease;
+    }
+    .link-underline:hover { background-size: 100% 1.5px; }
+    ::selection { background: #0E7C7B; color: #fff; }
+    .prose-serif p { text-wrap: pretty; }
+    /* Signature spectrum bar (from brand palette) */
+    .spectrum-bar {
+      background: linear-gradient(to right,
+        #2780e3 0%, #9b59b6 22%, #E76F51 44%,
+        #F4A261 62%, #F6D645 80%, #17A2B8 100%);
+    }
+    /* Scroll-reveal transition — only armed once the page can actually
+       paint it (anim-ready), so content is never left stuck invisible
+       when the document is backgrounded / hidden. */
+    @media (prefers-reduced-motion: no-preference) {
+      html.anim-ready main > section {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity .7s cubic-bezier(.22,.61,.36,1),
+                    transform .7s cubic-bezier(.22,.61,.36,1);
+      }
+      html.anim-ready main > section.in-view { opacity: 1; transform: none; }
+    }
+    /* Language toggle */
+    html[lang="en"] [lang="es"] { display: none !important; }
+    html[lang="es"] [lang="en"] { display: none !important; }
+  </style>
+  <script>
+    // Arm entrance animations ONLY when the page is actually visible, before
+    // first paint — otherwise sections stay at their visible default so a
+    // backgrounded/hidden tab never leaves content stuck at opacity:0.
+    (function () {
+      try {
+        if (document.visibilityState === 'visible' &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('anim-ready');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="bg-paper text-ink font-sans antialiased" style="background-color: rgb(248, 247, 244)">
+
+  <!-- Genomic sequence field: scatters → stacks on scroll, reveals under cursor -->
+  <canvas id="dnaCanvas" class="pointer-events-none fixed inset-0" style="z-index:-1"></canvas>
+
+
+  <!-- ===================== NAV ===================== -->
+  <header class="sticky top-0 z-50 border-b border-slate-200 bg-paper/85 backdrop-blur-md" style="height: 80px; border-color: rgb(226, 232, 240)">
+    <nav class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+      <a href="#home" class="font-serif text-lg font-700 tracking-tight text-ink">
+        Ricardo Gómez-Reyes
+      </a>
+
+      <!-- Desktop links -->
+      <ul class="hidden items-center gap-7 text-sm font-500 text-slate-600 md:flex">
+        <li><a href="#home" class="link-underline hover:text-accent"><span lang="en">Home</span><span lang="es">Inicio</span></a></li>
+        <li><a href="#about" class="link-underline hover:text-accent"><span lang="en">About</span><span lang="es">Sobre mí</span></a></li>
+        <li><a href="#research" class="link-underline hover:text-accent"><span lang="en">Research</span><span lang="es">Investigación</span></a></li>
+        <li><a href="#teaching" class="link-underline hover:text-accent"><span lang="en">Teaching</span><span lang="es">Docencia</span></a></li>
+        <li><a href="#talks" class="link-underline hover:text-accent"><span lang="en">Talks</span><span lang="es">Charlas</span></a></li>
+        <li hidden><a href="#blog" class="link-underline hover:text-accent">Blog</a></li>
+        <li><a href="#philosophy" class="link-underline hover:text-accent"><span lang="en">Philosophy</span><span lang="es">Filosofía</span></a></li>
+        <li>
+          <a href="#cv" class="inline-flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent-soft px-3 py-1.5 text-accent-deep transition hover:bg-accent hover:text-white">
+            <i data-lucide="file-text" class="h-4 w-4"></i> CV
+          </a>
+        </li>
+        <li>
+          <div class="flex items-center overflow-hidden rounded-md border border-slate-200 text-xs font-600">
+            <button data-setlang="en" class="px-2 py-1 transition">EN</button>
+            <button data-setlang="es" class="border-l border-slate-200 px-2 py-1 transition">ES</button>
+          </div>
+        </li>
+      </ul>
+
+      <!-- Mobile toggle -->
+      <div class="flex items-center gap-3 md:hidden">
+        <div class="flex items-center overflow-hidden rounded-md border border-slate-200 text-xs font-600">
+          <button data-setlang="en" class="px-2 py-1 transition">EN</button>
+          <button data-setlang="es" class="border-l border-slate-200 px-2 py-1 transition">ES</button>
+        </div>
+        <button id="menuBtn" class="text-slate-700" aria-label="Open menu">
+          <i data-lucide="menu" class="h-6 w-6"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="hidden border-t border-slate-200 bg-paper md:hidden">
+      <ul class="flex flex-col px-6 py-3 text-sm font-500 text-slate-700">
+        <li><a href="#home" class="block py-2.5 hover:text-accent"><span lang="en">Home</span><span lang="es">Inicio</span></a></li>
+        <li><a href="#about" class="block py-2.5 hover:text-accent"><span lang="en">About</span><span lang="es">Sobre mí</span></a></li>
+        <li><a href="#research" class="block py-2.5 hover:text-accent"><span lang="en">Research</span><span lang="es">Investigación</span></a></li>
+        <li><a href="#teaching" class="block py-2.5 hover:text-accent"><span lang="en">Teaching</span><span lang="es">Docencia</span></a></li>
+        <li><a href="#talks" class="block py-2.5 hover:text-accent"><span lang="en">Talks</span><span lang="es">Charlas</span></a></li>
+        <li hidden><a href="#blog" class="block py-2.5 hover:text-accent">Blog</a></li>
+        <li><a href="#philosophy" class="block py-2.5 hover:text-accent"><span lang="en">Philosophy</span><span lang="es">Filosofía</span></a></li>
+        <li><a href="#cv" class="block py-2.5 text-accent-deep hover:text-accent">CV</a></li>
+      </ul>
+    </div>
+
+    <!-- Signature spectrum accent -->
+    <div class="spectrum-bar pointer-events-none absolute inset-x-0 bottom-0 h-[3px]"></div>
+  </header>
+
+  <main class="relative z-10 mx-auto max-w-5xl px-6">
+
+    <!-- ===================== HERO ===================== -->
+    <section id="home" class="grid items-center gap-10 py-16 md:grid-cols-[1fr_auto] md:gap-14 md:py-24">
+      <div>
+        <p class="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-500 uppercase tracking-wider text-slate-500">
+          <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+          <span lang="en">INDEPENDENT RESEARCHER  · ENSENADA, MX</span>
+          <span lang="es">INVESTIGADOR INDEPENDIENTE  · ENSENADA, MX</span>
+        </p>
+        <h1 class="font-serif text-4xl font-600 leading-[1.1] tracking-tight text-ink sm:text-5xl">
+          <span lang="en">Hi, I'm Ricardo 👋</span>
+          <span lang="es">Hola, soy Ricardo 👋</span>
+        </h1>
+        <p lang="en" class="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 prose-serif">
+          I'm a <strong class="font-600 text-ink">bioinformatician and data analyst</strong> with 9+ years
+          of hands-on experience building <strong class="font-600 text-ink">analysis pipelines for
+          multi-omics data</strong> in HPC environments. I bridge field and wet-lab biology with the
+          data life cycle — turning messy experimental output into reproducible data, ready for
+          data-driven decision-making.
+        </p>
+        <p lang="es" class="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 prose-serif">Soy bioinformático y analista de datos con más de 9 años de experiencia práctica construyendo flujos de análisis para datos multi-ómicos en entornos de HPC. Conecto la biología de campo y laboratorio húmedo con el ciclo de vida de datos  — convirtiendo resultados experimentales desordenados en datos reproducibles y listos para tomar desiciones basadas en datos.</p>
+
+        <!-- Currently working on -->
+        <div lang="en" class="mt-6 max-w-xl rounded-xl border-l-2 border-accent bg-accent-soft/60 px-5 py-4 text-[0.95rem] leading-relaxed text-slate-700">
+          <span class="font-600 text-accent-deep">My interests:</span> LLM-based software development for
+          “dark genome” classification, spatial &amp; single-cell transcriptomics of non-model organisms,
+          and meta-analysis of omics data.
+        </div>
+        <div lang="es" class="mt-6 max-w-xl rounded-xl border-l-2 border-accent bg-accent-soft/60 px-5 py-4 text-[0.95rem] leading-relaxed text-slate-700">Mis intereses: desarrollo de software basados en LLM para la clasificación del “genoma oscuro”, Transcriptómica espacial y de célula única de organismos no modelo, Meta-análisis de datos ómicos</div>
+
+        <!-- Social row -->
+        <div class="mt-8 flex flex-wrap items-center gap-2.5">
+          <a href="mailto:rgomez@cicese.edu.mx" title="Email"
+             class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-500 text-slate-600 transition hover:border-accent/40 hover:bg-accent-soft hover:text-accent-deep">
+            <i data-lucide="mail" class="h-4 w-4"></i> <span lang="en">Email</span><span lang="es">Correo</span>
+          </a>
+          <a href="https://orcid.org/0000-0002-6173-4986" target="_blank" rel="noopener" title="ORCID"
+             class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-500 text-slate-600 transition hover:border-accent/40 hover:bg-accent-soft hover:text-accent-deep">
+            <i data-lucide="badge-check" class="h-4 w-4"></i> ORCID
+          </a>
+          <a href="https://github.com/RJEGR" target="_blank" rel="noopener" title="GitHub"
+             class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-500 text-slate-600 transition hover:border-accent/40 hover:bg-accent-soft hover:text-accent-deep">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.74-1.56-2.56-.29-5.26-1.28-5.26-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.71 5.4-5.28 5.69.42.36.8 1.08.8 2.18v3.23c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/></svg> GitHub
+          </a>
+          <a href="https://scholar.google.com/citations?user=Bulb2IIAAAAJ&hl=es" target="_blank" rel="noopener" title="Google Scholar"
+             class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-500 text-slate-600 transition hover:border-accent/40 hover:bg-accent-soft hover:text-accent-deep">
+            <i data-lucide="graduation-cap" class="h-4 w-4"></i> Scholar
+          </a>
+          <a href="https://www.linkedin.com/in/ricardo-gomez-reyes" target="_blank" rel="noopener" title="LinkedIn"
+             class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-500 text-slate-600 transition hover:border-accent/40 hover:bg-accent-soft hover:text-accent-deep">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg> LinkedIn
+          </a>
+        </div>
+      </div>
+
+      <!-- Portrait -->
+      <div class="order-first md:order-last">
+        <div class="relative">
+          <img src="assets/RicardoGomez.png" alt="Ricardo Gómez-Reyes"
+            class="relative z-10 h-72 w-60 rounded-2xl border border-slate-200 object-cover shadow-sm" />
+          <div class="absolute -bottom-3 -left-3 h-full w-full rounded-2xl bg-accent-soft"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== ABOUT / WHAT I DO ===================== -->
+    <section id="about" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">What I do</span><span lang="es">Lo que hago</span></h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">I build, deploy, and maintain reproducible bioinformatics infrastructure — and translate genomic outputs into insight for scientists who don't write code.</span>
+            <span lang="es">Construyo, despliego y mantengo infraestructura bioinformática reproducible — y traduzco resultados genómicos en conocimiento para científicos que no programan.</span>
+          </p>
+        </div>
+        <div class="space-y-8">
+          <div class="grid gap-3 sm:grid-cols-3">
+            <article class="rounded-xl border border-slate-200 bg-white p-5">
+              <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                <i data-lucide="workflow" class="h-5 w-5"></i>
+              </span>
+              <h3 class="mt-3 font-serif text-lg font-600 text-ink"><span lang="en">Pipeline engineering</span><span lang="es">Ingeniería de pipelines</span></h3>
+              <p lang="en" class="mt-1 text-[0.92rem] leading-relaxed text-slate-600">
+                Production-grade RNA-seq, <em>de novo</em> assembly, amplicon metabarcoding, and data analysis and management workflows.
+              </p>
+              <p lang="es" class="mt-1 text-[0.92rem] leading-relaxed text-slate-600">Flujos de trabajo de nivel producción para RNA-seq, ensamblaje de novo, metabarcoding de amplicones, análisis y gestión de datos </p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-5">
+              <span class="flex h-9 w-9 items-center justify-center rounded-lg" style="background:#fdeede;color:#d07f33">
+                <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
+              </span>
+              <h3 class="mt-3 font-serif text-lg font-600 text-ink"><span lang="en">Genomic data science</span><span lang="es">Ciencia de datos genómicos</span></h3>
+              <p lang="en" class="mt-1 text-[0.92rem] leading-relaxed text-slate-600">
+                Differential expression (DESeq2, edgeR), WGCNA, microbiome analysis (phyloseq, ANCOMBC), wTO, and reproducible, manuscript-ready deliverables.
+              </p>
+              <p lang="es" class="mt-1 text-[0.92rem] leading-relaxed text-slate-600">Expresión diferencial (DESeq2, edgeR), WGCNA, análisis de microbioma (phyloseq, ANCOMBC), wTO y entregables reproducibles listos para publicación.</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-5">
+              <span class="flex h-9 w-9 items-center justify-center rounded-lg" style="background:#e4f3f6;color:#1690a4">
+                <i data-lucide="bot" class="h-5 w-5"></i>
+              </span>
+              <h3 class="mt-3 font-serif text-lg font-600 text-ink"><span lang="en">AI for biology</span><span lang="es">IA para la biología</span></h3>
+              <p lang="en" class="mt-1 text-[0.92rem] leading-relaxed text-slate-600">Exploring Machine Learning and Natural Language Processing techniques for the study of biological sequences. I co-organized the AlphaFold Education Summit Mexico 2025 workshop.</p>
+              <p lang="es" class="mt-1 text-[0.92rem] leading-relaxed text-slate-600">Explorando técnicas de Machine Learning y de Procesamiento de Lenguaje Natural para el estudio secuencias biológicas. Co-organicé el taller AlphaFold Education Summit México 2025.</p>
+            </article>
+          </div>
+
+          <!-- Background note -->
+          <div class="max-w-content space-y-4 text-[1.0625rem] leading-relaxed text-slate-700 prose-serif">
+            <p lang="en">I am currently an Independent Researcher. In collaboration with CICESE, I design bioinformatics workflows for the discovery of marine bioactive genes and marine plasticity mechanisms. My PhD (UABC, 2023) characterized microRNA-mediated stress responses to ocean acidification in red abalone (Haliotis rufescens).</p>
+            <p lang="es">Actualmente soy Investigador Independiente. En colaboración con el  CICESE, diseño flujos de trabajo bioinformáticos para el descubrimiento de genes bioactivos marinos, y mecanismos de plasticidad marina. Mi doctorado (UABC, 2023) caracterizó respuestas de estrés mediadas por microARNs ante la acidificación oceánica en el abulón rojo (Haliotis rufescens).</p>
+          </div>
+
+          <!-- Education timeline -->
+          <div class="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+            <div class="flex items-baseline gap-3 border-t border-slate-100 py-2.5">
+              <span class="w-10 shrink-0 text-xs font-600 uppercase tracking-wider text-accent">PhD</span>
+              <span class="text-sm text-slate-600"><span lang="en">Coastal Oceanography · UABC · 2020–2023</span><span lang="es">Oceanografía Costera · UABC · 2020–2023</span></span>
+            </div>
+            <div class="flex items-baseline gap-3 border-t border-slate-100 py-2.5">
+              <span class="w-10 shrink-0 text-xs font-600 uppercase tracking-wider text-accent">MSc</span>
+              <span class="text-sm text-slate-600"><span lang="en">Life Sciences · CICESE · 2014–2016</span><span lang="es">Ciencias de la Vida · CICESE · 2014–2016</span></span>
+            </div>
+            <div class="flex items-baseline gap-3 border-t border-slate-100 py-2.5">
+              <span class="w-10 shrink-0 text-xs font-600 uppercase tracking-wider text-accent">BSc</span>
+              <span class="text-sm text-slate-600"><span lang="en">Biotechnology Eng. · UPQROO · 2011–2014</span><span lang="es">Ing. en Biotecnología · UPQROO · 2011–2014</span></span>
+            </div>
+            <div class="flex items-baseline gap-3 border-t border-slate-100 py-2.5">
+              <span class="w-10 shrink-0 text-xs font-600 uppercase tracking-wider text-accent">SNII</span>
+              <span class="text-sm text-slate-600"><span lang="en">Nat'l System of Researchers, Candidate · 2024–28</span><span lang="es">Sistema Nacional de Investigadores, Nivel Candidato · 2024–28</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== TECHNICAL STACK ===================== -->
+    <section id="stack" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">Core technical stack</span><span lang="es">Stack técnico principal</span></h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">Some tools I reach for, grouped by where they sit in the pipeline.</span>
+            <span lang="es">Algunas de las  herramientas que uso, agrupadas por su lugar.</span>
+          </p>
+        </div>
+        <div class="space-y-6">
+          <div>
+            <p class="mb-2.5 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Languages</span><span lang="es">Lenguajes</span></p>
+            <div class="flex flex-wrap gap-2 font-mono text-[0.8rem]">
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">R <span class="text-accent"><span lang="en">expert</span><span lang="es">experto</span></span></span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Python</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Bash</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Perl</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">SQL</span>
+            </div>
+          </div>
+          <div>
+            <p class="mb-2.5 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Workflow &amp; HPC</span><span lang="es">Flujos de trabajo y HPC</span></p>
+            <div class="flex flex-wrap gap-2 font-mono text-[0.8rem]">
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Snakemake</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Slurm / HPC</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Git / GitHub</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">VS Code</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Google Colab</span>
+            </div>
+          </div>
+          <div>
+            <p class="mb-2.5 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Transcriptomics</span><span lang="es">Transcriptómica</span></p>
+            <div class="flex flex-wrap gap-2 font-mono text-[0.8rem]">
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Trinity</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">SPAdes</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">RNA-Bloom</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Megahit</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">PLASS</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">HISAT2 / StringTie</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">BWA / Bowtie</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">TransRate</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">DIAMOND / BLAST</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">DESeq2 / edgeR</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">RSEM</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">WGCNA</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">topGO</span>
+            </div>
+          </div>
+          <div>
+            <p class="mb-2.5 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Metagenomics</span><span lang="es">Metagenómica</span></p>
+            <div class="flex flex-wrap gap-2 font-mono text-[0.8rem]">
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">QIIME2 / DADA2</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">RESCRIPT</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Usearch / Vsearch</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">phyloseq</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">ANCOMBC</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">wTO</span>
+            </div>
+          </div>
+          <div>
+            <p class="mb-2.5 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">ML &amp; structural / AI</span><span lang="es">ML y estructural / IA</span></p>
+            <div class="flex flex-wrap gap-2 font-mono text-[0.8rem]">
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">Tidyverse / Tidymodels</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">glmnet</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">ranger</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">xgboost</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700">AlphaFold2</span>
+              <span class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-slate-700"><span lang="en">genomic LMs</span><span lang="es">LMs genómicos</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== RESEARCH ===================== -->
+    <section id="research" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">Research</span><span lang="es">Investigación</span></h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">At the intersection of computational biology, genomic pipeline engineering, and AI for biology.</span>
+            <span lang="es">En la intersección de la biología computacional, la ingeniería de pipelines genómicos y la IA para la biología.</span>
+          </p>
+        </div>
+        <div>
+          <!-- Current projects -->
+          <h3 class="mt-10 mb-4 font-serif text-lg font-600 text-ink"><span lang="en">Current projects</span><span lang="es">Proyectos actuales</span></h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-accent/30 hover:shadow-sm">
+              <h4 class="font-serif text-base font-600 text-ink"><span lang="en">Benchmarking <em>de novo</em> toxin assembly</span><span lang="es">Evaluación de ensamblaje de toxinas <em>de novo</em>  </span></h4>
+              <p lang="en" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">Systematic evaluation of De Bruijn graph algorithms for venom-peptide discovery across marine species.</p>
+              <p lang="es" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">Evalúación sistematizada de algoritmos de grafos de De Bruijn para el descubrimiento de péptidos del veneno en especies marinas.</p>
+              <p class="mt-3 font-mono text-[0.72rem] text-accent-deep">Snakemake · Slurm · Python · R · BLAST · SignalP</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-accent/30 hover:shadow-sm">
+              <h4 class="font-serif text-base font-600 text-ink"><span lang="en">Soil metabarcoding for Baja California viticulture</span><span lang="es">Metabarcoding de suelos para la viticultura de Baja California</span></h4>
+              <p lang="en" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Metabarcoding-based soil-quality indicators in agricultural systems.
+              </p>
+              <p lang="es" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Indicadores de calidad del suelo basados en metabarcoding en sistemas agrícolas. 
+              </p>
+              <p class="mt-3 font-mono text-[0.72rem] text-accent-deep">QIIME2 · DADA2 · phyloseq · R</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-accent/30 hover:shadow-sm">
+              <h4 class="font-serif text-base font-600 text-ink"><span lang="en">Climate-change adaptation genes in molluscs</span><span lang="es">Genes de adaptación al cambio climático en moluscos</span></h4>
+              <p lang="en" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Systematic re-analysis of public RNA-seq data (SRA/ENA) — PRISMA-P/PICOTS selection and a standardized pipeline to identify conserved candidate genes (CCG) for environmental stressors and climate change.
+              </p>
+              <p lang="es" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Re-análisis sistemático de datos de RNA-seq público (SRA/ENA) en — selección PRISMA-P/PICOTS, y creación de pipeline estandarizado para identificar de genes candidatos de adaptación conservada (CCG) estresores ambientales y cambio climático 
+              </p>
+              <p class="mt-3 font-mono text-[0.72rem] text-accent-deep">Salmon / STAR · DESeq2 · OrthoFinder · metafor · R</p>
+            </article>
+          </div>
+
+          <!-- Research proposals -->
+          <h3 class="mt-10 mb-4 font-serif text-lg font-600 text-ink"><span lang="en">Research proposals</span><span lang="es">Propuestas de investigación</span></h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-accent/30 hover:shadow-sm">
+              <h4 class="font-serif text-base font-600 text-ink"><span lang="en">Spatial &amp; single-cell transcriptomics of <em>Conus</em> venom duct</span><span lang="es">Transcriptómica espacial y de célula única del conducto venenoso de <em>Conus</em></span></h4>
+              <p lang="en" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                3-year project (2,000,000 MXN authored proposal) using 10x Visium to map conotoxin
+                expression across the duct's proximal–distal axis.
+              </p>
+              <p lang="es" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Proyecto de 3 años (propuesta de 2,000,000 MXN de mi autoría) que usa 10x Visium para
+                mapear la expresión de conotoxinas a lo largo del eje proximal–distal del conducto.
+              </p>
+              <p class="mt-3 font-mono text-[0.72rem] text-accent-deep">Seurat · Scanpy · 10x Visium · R</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-accent/30 hover:shadow-sm">
+              <h4 class="font-serif text-base font-600 text-ink"><span lang="en">Genomic language model for toxin discovery</span><span lang="es">Modelo de lenguaje genómico para el descubrimiento de toxinas</span></h4>
+              <p lang="en" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                2-year project (720,000 MXN authored proposal) developing a gLM trained on multi-species
+                DNA/protein sequences to overcome homology-recognition limits in toxin annotation.
+              </p>
+              <p lang="es" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Proyecto de 2 años (propuesta de 720,000 MXN de mi autoría) que desarrolla un gLM entrenado
+                con secuencias de ADN/proteína de múltiples especies para superar los límites del
+                reconocimiento por homología en la anotación de toxinas.
+              </p>
+              <p class="mt-3 font-mono text-[0.72rem] text-accent-deep">PyTorch · NVIDIA A100 · HuggingFace · Python</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-accent/30 hover:shadow-sm">
+              <h4 class="font-serif text-base font-600 text-ink"><span lang="en">Molecular observatory of Gulf of Mexico zooplankton</span><span lang="es">Observatorio molecular del zooplancton del Golfo de México</span></h4>
+              <p lang="en" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Association-network analysis of environmental DNA — building methods to fuse existing and new biotic/abiotic big data, map zooplankton–environment interactomes, and anticipate climate-driven shifts and their effects on Gulf fisheries management.
+              </p>
+              <p lang="es" class="mt-1.5 text-[0.92rem] leading-relaxed text-slate-600">
+                Análisis de redes de asociación del ADN ambiental — estableciendo metodologías para integrar datos masivos bióticos y abióticos, mapear el interactoma zooplancton–entorno y anticipar cambios por el clima y sus efectos en el manejo pesquero del Golfo.
+              </p>
+              <p class="mt-3 font-mono text-[0.72rem] text-accent-deep">eDNA metabarcoding · co-occurrence networks · time-series · R</p>
+            </article>
+          </div>
+
+          <!-- Publications -->
+          <h3 class="mt-12 mb-2 font-serif text-lg font-600 text-ink"><span lang="en">Selected publications</span><span lang="es">Publicaciones seleccionadas</span></h3>
+          <p class="mb-4 text-sm text-slate-500">
+            <span lang="en">Lead &amp; corresponding author shown first. Code &amp; reproducible notebooks on </span>
+            <span lang="es">Autor principal y de correspondencia primero. Código y notebooks reproducibles en </span>
+            <a href="https://github.com/RJEGR" target="_blank" rel="noopener" class="text-accent link-underline">GitHub @RJEGR</a>.
+          </p>
+          <ul class="divide-y divide-slate-100">
+            <li class="grid gap-1 py-4 sm:grid-cols-[56px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">2023</span>
+              <div>
+                <p class="leading-snug text-ink"><strong class="font-600">Gómez-Reyes R.</strong>, Galindo-Sánchez C. E., López-Galindo L., <em>et al.</em> — Individual pattern response to CO₂-induced acidification stress in <em>Haliotis rufescens</em> suggests stage-specific acclimatization.</p>
+                <p class="mt-0.5 text-sm text-slate-500">Sustainability · 15(18), 14010 · <span class="text-accent-deep"><span lang="en">Lead author</span><span lang="es">Autor principal</span></span></p>
+                <a href="https://doi.org/10.3390/su151814010" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs font-500 text-accent link-underline">doi.org/10.3390/su151814010 <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+              </div>
+            </li>
+            <li class="grid gap-1 py-4 sm:grid-cols-[56px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">2024</span>
+              <div>
+                <p class="leading-snug text-ink">Juárez O. E., <em>et al.</em> — Transcriptome characterization of <em>Pocillopora grandis</em> transplanted into reefs with different health conditions.</p>
+                <p class="mt-0.5 text-sm text-slate-500">Latin American Journal of Aquatic Research · 52(1) · <span class="text-slate-500"><span lang="en">Bioinformatics contributor</span><span lang="es">Contribución bioinformática</span></span></p>
+                <a href="https://doi.org/10.3856/vol52-issue1-fulltext-2991" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs font-500 text-accent link-underline">doi.org/10.3856/vol52-issue1-fulltext-2991 <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+              </div>
+            </li>
+            <li class="grid gap-1 py-4 sm:grid-cols-[56px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">2022</span>
+              <div>
+                <p class="leading-snug text-ink">Cicala F., <em>et al.</em> — Environmental conditions drive zooplankton community structure in the epipelagic oceanic water of the southern Gulf of Mexico.</p>
+                <p class="mt-0.5 text-sm text-slate-500">Molecular Ecology · 31(2), 546–561</p>
+                <a href="https://doi.org/10.1111/mec.16251" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs font-500 text-accent link-underline">doi.org/10.1111/mec.16251 <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+              </div>
+            </li>
+            <li class="grid gap-1 py-4 sm:grid-cols-[56px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">2021</span>
+              <div>
+                <p class="leading-snug text-ink">Garibay-Valdez E., <em>et al.</em> — Longitudinal variations in the gastrointestinal microbiome of the white shrimp, <em>Litopenaeus vannamei</em>.</p>
+                <p class="mt-0.5 text-sm text-slate-500">PeerJ · 9, e11827</p>
+                <a href="https://doi.org/10.7717/peerj.11827" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs font-500 text-accent link-underline">doi.org/10.7717/peerj.11827 <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+              </div>
+            </li>
+            <li class="grid gap-1 py-4 sm:grid-cols-[56px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">2018</span>
+              <div>
+                <p class="leading-snug text-ink">Tapia-Morales S., <em>et al.</em> — Transcriptomic response of the <em>Crassostrea virginica</em> gonad after exposure to a water-accommodation fraction of hydrocarbons.</p>
+                <p class="mt-0.5 text-sm text-slate-500">Marine Genomics</p>
+                <a href="https://doi.org/10.1016/j.margen.2018.10.004" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs font-500 text-accent link-underline">doi.org/10.1016/j.margen.2018.10.004 <i data-lucide="arrow-up-right" class="h-3 w-3"></i></a>
+              </div>
+            </li>
+          </ul>
+
+          <!-- In prep -->
+          <h3 class="mt-10 mb-4 font-serif text-lg font-600 text-ink"><span lang="en">Manuscripts in preparation</span><span lang="es">Manuscritos en preparación</span></h3>
+          <ul class="space-y-3 text-[0.95rem] leading-relaxed text-slate-600">
+            <li class="flex gap-3">
+              <i data-lucide="pencil-line" class="mt-1 h-4 w-4 shrink-0 text-accent"></i>
+              <span>Díaz-Castillo, Brizuela-Rodríguez, Licea-Navarro &amp; <strong class="font-600 text-ink">Gómez-Reyes R.*</strong> (2026). Benchmarking the accuracy of <em>de novo</em> assembly of conotoxins: a transcriptomic approach to drug discovery. <span class="text-slate-400"><span lang="en">*Corresponding author</span><span lang="es">*Autor de correspondencia</span></span></span>
+            </li>
+            <li class="flex gap-3">
+              <i data-lucide="pencil-line" class="mt-1 h-4 w-4 shrink-0 text-accent"></i>
+              <span>Ventura-López C., <strong class="font-600 text-ink">Gómez-Reyes R.*</strong>, <em>et al.</em> (2026). Transcriptomic analysis of breast cancer primary tumors in the Mexican population. <em>BMC Genomics</em>.</span>
+            </li>
+            <li class="flex gap-3">
+              <i data-lucide="pencil-line" class="mt-1 h-4 w-4 shrink-0 text-accent"></i>
+              <span><strong class="font-600 text-ink">Gómez-Reyes R.</strong>, <em>et al.</em> (2026). Small RNA transcriptome (microRNAs) response to near-future ocean acidification in <em>Haliotis rufescens</em> during larval development. <em>Marine Pollution Bulletin</em>.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== TEACHING ===================== -->
+    <section id="teaching" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">Teaching</span><span lang="es">Docencia</span></h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">Applied bioinformatics, RNA-seq, and molecular biology — graduate to high-school level.</span>
+            <span lang="es">Bioinformática aplicada, RNA-seq y biología molecular — desde posgrado hasta bachillerato.</span>
+          </p>
+        </div>
+        <div class="space-y-10">
+            <div class="rounded-xl border border-accent/20 bg-accent-soft p-5">
+              <div class="flex items-center gap-2 text-xs font-600 uppercase tracking-wider text-accent-deep">
+                <i data-lucide="star" class="h-4 w-4"></i> <span lang="en">Host &amp; co-organizer · Dec 2025</span><span lang="es">Anfitrión y co-organizador · Dic 2025</span>
+              </div>
+              <p class="mt-2 font-serif text-lg font-600 text-ink">AlphaFold Education Summit México 2025</p>
+              <p lang="en" class="mt-1 text-sm text-slate-600">Co-organizer of Mexico's first AlphaFold education summit — 3 days, 11 international speakers, 100+ attendees. Funded by EMBL &amp; Google DeepMind </p>
+              <p lang="es" class="mt-1 text-sm text-slate-600">Co-organizador de la primera cumbre educativa de AlphaFold en México — 3 días, 11 ponentes internacionales, más de 100 asistentes. Financiada por EMBL y Google DeepMind.</p>
+              <a href="https://afesmx25.github.io/afesmx25/" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-1 text-xs font-600 text-accent link-underline">afesmx25.github.io</a>
+            </div>
+
+          <div>
+            <p class="mb-4 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Instructor of record</span><span lang="es">Profesor titular</span></p>
+            <div class="space-y-3">
+              <div class="grid gap-1 border-b border-slate-100 pb-3 sm:grid-cols-[56px_1fr] sm:gap-6">
+                <span class="font-serif text-sm font-600 text-accent">2025</span>
+                <div>
+                  <p class="font-500 text-ink"><span lang="en">Advanced Molecular Biology</span><span lang="es">Biología Molecular Avanzada</span></p>
+                  <p class="text-sm text-slate-500"><span lang="en">Graduate Program in Life Sciences · CICESE </span><span lang="es">Programa de Posgrado en Ciencias de la Vida · CICESE ·</span></p>
+                </div>
+              </div>
+              <div class="grid gap-1 border-b border-slate-100 pb-3 sm:grid-cols-[56px_1fr] sm:gap-6">
+                <span class="font-serif text-sm font-600 text-accent">2024</span>
+                <div>
+                  <p class="font-500 text-ink"><span lang="en">Applied Bioinformatics</span><span lang="es">Bioinformática Aplicada</span></p>
+                  <p class="text-sm text-slate-500"><span lang="en">Undergraduate Bioengineering · Xochicalco University ·</span><span lang="es">Licenciatura en Bioingeniería · Universidad Xochicalco ·</span></p>
+                </div>
+              </div>
+              <div class="grid gap-1 border-b border-slate-100 pb-3 sm:grid-cols-[56px_1fr] sm:gap-6">
+                <span class="font-serif text-sm font-600 text-accent">2026</span>
+                <div>
+                  <p class="font-500 text-ink"><span lang="en">Quantitative Analysis Using Instrumental Methods · Cell Biology &amp; Evolution</span><span lang="es">Análisis Cuantitativo con Métodos Instrumentales · Biología Celular y Evolución</span></p>
+                  <p class="text-sm text-slate-500"><span lang="en">High School · College of Scientific &amp; Technological Studies (CECyTE)</span><span lang="es">Bachillerato · Colegio de Estudios Científicos y Tecnológicos (CECyTE)</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="mb-4 text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Teaching assistant</span><span lang="es">Profesor asistente</span></p>
+            <div class="space-y-3">
+              <div class="grid gap-1 border-b border-slate-100 pb-3 sm:grid-cols-[56px_1fr] sm:gap-6">
+                <span class="font-serif text-sm font-600 text-accent">2023–26</span>
+                <div>
+                  <p class="font-500 text-ink"><span lang="en">Applied Bioinformatics — RNA-Seq, Differential Expression &amp; GSEA</span><span lang="es">Bioinformática Aplicada — RNA-Seq, Expresión Diferencial y GSEA</span></p>
+                  <p class="text-sm text-slate-500"><span lang="en">CICESE &amp; CIAD · full RNA-seq stack: QC → alignment → DE → enrichment</span><span lang="es">CICESE y CIAD · stack completo de RNA-seq: QC → alineamiento → ED → enriquecimiento</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[0.95rem] leading-relaxed text-slate-600">
+            <span lang="en">Since 2020 I've advised <strong class="font-600 text-ink">graduate students and early-career researchers</strong> as an independent bioinformatics consultant on pipeline design, reproducible workflows, and manuscript-ready visualization. <a href="mailto:rgomez@cicese.edu.mx?subject=Mentoring%20inquiry" class="text-accent link-underline">Looking for mentoring? Get in touch.</a></span>
+            <span lang="es">Desde 2020 he asesorado a <strong class="font-600 text-ink"> estudiantes de posgrado e investigadores en formación</strong> como consultor bioinformático independiente en diseño de pipelines, flujos de trabajo reproducibles y visualización lista para publicación. <a href="mailto:rgomez@cicese.edu.mx?subject=Mentoring%20inquiry" class="text-accent link-underline">¿Buscas asesoría? Escríbeme.</a></span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== TALKS ===================== -->
+    <section id="talks" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">Talks</span><span lang="es">Charlas</span></h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">Invited talks, conference presentations, and workshops.</span>
+            <span lang="es">Charlas invitadas, presentaciones en congresos y talleres.</span>
+          </p>
+        </div>
+        <div class="space-y-6">
+<ul class="space-y-5">
+            <li class="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent"><span lang="en">Nov 2023</span><span lang="es">Nov 2023</span></span>
+              <div>
+                <p class="font-500 leading-snug text-ink"><span lang="en">Gene regulation mediated by microRNAs in <em>Haliotis rufescens</em> facing CO₂-induced acidification</span><span lang="es">Regulación génica mediada por microARN en <em>Haliotis rufescens</em> ante la acidificación inducida por CO₂</span></p>
+                <p class="mt-0.5 text-sm text-slate-500"><span lang="en">GOA-ON · Ocean Acidification Week — invited talk</span><span lang="es">GOA-ON · Semana de la Acidificación Oceánica — charla invitada</span></p>
+                <a href="https://www.youtube.com/watch?v=FjMWS-6Uj_Q&amp;t=2520s" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex items-center gap-1 text-xs font-500 text-accent link-underline"><span lang="en">Watch on YouTube</span><span lang="es">Ver en YouTube</span></a>
+              </div>
+            </li>
+            <li class="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">Nov 2022</span>
+              <div>
+                <p class="font-500 leading-snug text-ink"><span lang="en">Morphological &amp; physiological assessment under two cumulative CO₂-induced acidification scenarios in <em>H. rufescens</em></span><span lang="es">Evaluación morfológica y fisiológica ante dos escenarios acumulativos de acidificación inducida por CO₂ en <em>H. rufescens</em></span></p>
+                <p class="mt-0.5 text-sm text-slate-500"><span lang="en">Scripps–UABC Coastal Oceanography Seminar Series — invited seminar</span><span lang="es">Serie de Seminarios de Oceanografía Costera Scripps–UABC — seminario invitado</span></p>
+              </div>
+            </li>
+            <li class="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-6">
+              <span class="font-serif text-sm font-600 text-accent">Oct 2022</span>
+              <div>
+                <p class="font-500 leading-snug text-ink"><span lang="en">Physiological assessment under two near-future OA scenarios during abalone larval development</span><span lang="es">Evaluación fisiológica ante dos escenarios de AO de futuro cercano durante el desarrollo larvario del abulón</span></p>
+                <p class="mt-0.5 text-sm text-slate-500"><span lang="en">5th International Symposium on the Ocean in a High-CO₂ World</span><span lang="es">5º Simposio Internacional sobre el Océano en un Mundo con Alto CO₂</span></p>
+              </div>
+            </li>
+          </ul>
+
+          <div class="rounded-xl border border-slate-200 bg-white p-5 text-[0.95rem] leading-relaxed text-slate-600">
+            <span lang="en"><span class="font-600 text-ink">Available for</span> invited talks &amp; workshops on pipeline engineering (Snakemake/Slurm/HPC), <em>de novo</em> assembly benchmarking, LLMs for genomic data, and reproducible research with R/Quarto/Git. <a href="mailto:rgomez@cicese.edu.mx?subject=Talk%20invitation" class="text-accent link-underline">Schedule one →</a></span>
+            <span lang="es"><span class="font-600 text-ink">Disponible para</span> charlas y talleres invitados sobre ingeniería de pipelines (Snakemake/Slurm/HPC), evaluación de ensamblaje <em>de novo</em>, LLMs para datos genómicos e investigación reproducible con R/Quarto/Git. <a href="mailto:rgomez@cicese.edu.mx?subject=Talk%20invitation" class="text-accent link-underline">Agenda una →</a></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== BLOG (hidden for now) ===================== -->
+    <section id="blog" class="py-16 md:py-20" hidden>
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink">Blog</h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">Short, mostly-technical notes on bioinformatics, R, and reproducible science.</span>
+            <span lang="es">Notas breves, en su mayoría técnicas, sobre bioinformática, R y ciencia reproducible.</span>
+          </p>
+        </div>
+        <ul class="divide-y divide-slate-100">
+          <li class="grid gap-1 py-5 sm:grid-cols-[110px_1fr] sm:gap-6">
+            <span class="text-sm text-slate-400"><span lang="en">Apr 2026</span><span lang="es">Abr 2026</span></span>
+            <div>
+              <a href="#blog" class="font-serif text-lg font-600 text-ink link-underline hover:text-accent"><span lang="en">Hello from the new site</span><span lang="es">Hola desde el nuevo sitio</span></a>
+              <p class="mt-1 text-sm text-slate-500"><span lang="en">Why I rebuilt my academic site with Quarto, and what's coming next.</span><span lang="es">Por qué reconstruí mi sitio académico con Quarto, y qué viene después.</span></p>
+              <div class="mt-2 flex gap-2 font-mono text-[0.7rem] text-slate-400">
+                <span class="rounded bg-slate-100 px-1.5 py-0.5">meta</span>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5">quarto</span>
+              </div>
+            </div>
+          </li>
+          <li class="grid gap-1 py-5 sm:grid-cols-[110px_1fr] sm:gap-6">
+            <span class="text-sm text-slate-400"><span lang="en">Planned</span><span lang="es">Planeado</span></span>
+            <div>
+              <p class="font-serif text-lg font-600 text-slate-400"><span lang="en">Benchmarking 12 <em>de novo</em> assemblers — what surprised me</span><span lang="es">Evaluando 12 ensambladores <em>de novo</em> — lo que me sorprendió</span></p>
+              <p class="mt-1 text-sm text-slate-400"><span lang="en">Notes from the conotoxin assembly benchmark: accuracy, completeness, and runtime trade-offs.</span><span lang="es">Notas del benchmark de ensamblaje de conotoxinas: precisión, completitud y compromisos de tiempo de ejecución.</span></p>
+            </div>
+          </li>
+          <li class="grid gap-1 py-5 sm:grid-cols-[110px_1fr] sm:gap-6">
+            <span class="text-sm text-slate-400"><span lang="en">Planned</span><span lang="es">Planeado</span></span>
+            <div>
+              <p class="font-serif text-lg font-600 text-slate-400"><span lang="en">A minimal Snakemake RNA-seq template I actually use</span><span lang="es">Una plantilla mínima de RNA-seq en Snakemake que de verdad uso</span></p>
+              <p class="mt-1 text-sm text-slate-400"><span lang="en">From raw reads to a count matrix without leaving the pipeline.</span><span lang="es">De lecturas crudas a una matriz de conteos sin salir del pipeline.</span></p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================== PHILOSOPHY ===================== -->
+    <section id="philosophy" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">Philosophy</span><span lang="es">Filosofía</span></h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">
+            <span lang="en">Principles that guide how I work, learn, and collaborate.</span>
+            <span lang="es">Principios que guían cómo trabajo, aprendo y colaboro.</span>
+          </p>
+        </div>
+        <div>
+          <ol class="space-y-4 text-[1.0625rem] leading-relaxed text-slate-700">
+            <li class="flex gap-3"><span class="font-serif font-600 text-accent">1.</span> <span lang="en"><strong class="font-600 text-ink">Rule of scalability:</strong> if we can't learn to earn a profit margin from a one-cent investment, we won't be able to turn 100 into a million.</span><span lang="es"><strong class="font-600 text-ink">Regla de la escalabilidad:</strong> si no aprendemos a obtener un margen de ganancia con una inversión de 1 centavo, no seremos capaces de transformar 100 en 1 millón.</span></li>
+            <li class="flex gap-3"><span class="font-serif font-600 text-accent">2.</span> <span lang="en"><strong class="font-600 text-ink">Interdisciplinary success:</strong> in an increasingly team-oriented world, the key to success lies in letting go of self-obsession to focus more on others — staying constantly motivated to reach greater learning and contribution — without setting aside emotional and interpersonal intelligence (Patrick Lencioni).</span><span lang="es"><strong class="font-600 text-ink">El éxito interdisciplinario:</strong> la clave del éxito en un mundo cada vez más orientado al trabajo en equipo radica en dejar de estar obsesionado con uno mismo, para centrarse más en los demás, permanecer en constante motivación —por alcanzar mayores aprendizajes y contribución— sin dejar la inteligencia emocional e interpersonal (Patrick Lencioni).</span></li>
+            <li class="flex gap-3"><span class="font-serif font-600 text-accent">3.</span> <span lang="en"><strong class="font-600 text-ink">Think before you write code.</strong></span><span lang="es"><strong class="font-600 text-ink">Piensa antes de programar código.</strong></span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== CV ===================== -->
+    <section id="cv" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <h2 class="font-serif text-2xl font-600 text-ink">CV</h2>
+        <div class="max-w-content">
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="font-serif text-xl font-600 text-ink"><span lang="en">Curriculum vitae</span><span lang="es">Currículum vitae</span></p>
+                <p class="mt-1 text-sm text-slate-500"><span lang="en">9+ years across HPC pipeline engineering, transcriptomics &amp; metagenomics. Updated June 2026.</span><span lang="es">Actualizado en junio de 2026.</span></p>
+              </div>
+              <a href="files/CV_Gomez-Reyes.pdf" target="_blank" rel="noopener"
+                 class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-600 text-white transition hover:bg-accent-deep">
+                <i data-lucide="download" class="h-4 w-4"></i> <span lang="en">Download PDF</span><span lang="es">Descargar PDF</span>
+              </a>
+            </div>
+            <div class="mt-6 grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-3">
+              <div>
+                <p class="text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Experience</span><span lang="es">Experiencia</span></p>
+                <p class="mt-1.5 text-sm text-slate-700"><span lang="en">Postdoc · CICESE (2024–26) · Research Associate, breast-cancer RNA-seq · CIGOM amplicon pipelines (2017–20)</span><span lang="es">Postdoc · CICESE (2024–26) · Asociado de Investigación, RNA-seq de cáncer de mama · Pipelines de amplicones CIGOM (2017–20)</span></p>
+              </div>
+              <div>
+                <p class="text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Recognition &amp; funding</span><span lang="es">Reconocimientos y financiamiento</span></p>
+                <p class="mt-1.5 text-sm text-slate-700"><span lang="en">SNII Candidate (2024–28) · AlphaFold Summit grant, EMBL &amp; DeepMind (5,000 GBP) · CONAHCyT PhD &amp; MSc fellowships</span><span lang="es">Candidato SNII (2024–28) · Beca AlphaFold Summit, EMBL y DeepMind (5,000 GBP) · Becas de doctorado y maestría CONAHCyT</span></p>
+              </div>
+              <div>
+                <p class="text-xs font-600 uppercase tracking-wider text-slate-400"><span lang="en">Service</span><span lang="es">Servicio</span></p>
+                <p class="mt-1.5 text-sm text-slate-700"><span lang="en">Peer reviewer, <em>BMC Microbiology</em> · Co-organizer, AlphaFold Education Summit México 2025</span><span lang="es">Revisor por pares, BMC Microbiology </span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="border-t border-slate-200"></div>
+
+    <!-- ===================== CONTACT ===================== -->
+    <section id="contact" class="py-16 md:py-20">
+      <div class="grid gap-10 md:grid-cols-[180px_1fr]">
+        <div>
+          <h2 class="font-serif text-2xl font-600 text-ink"><span lang="en">Get in touch</span><span lang="es">Contacto</span></h2>
+        </div>
+        <div class="max-w-content">
+          <p lang="en" class="text-[1.0625rem] leading-relaxed text-slate-700 prose-serif">
+            I'm open to <strong class="font-600 text-ink">academic collaboration</strong>,
+            <strong class="font-600 text-ink">freelance bioinformatics consulting</strong>, and
+            <strong class="font-600 text-ink">software engineering roles</strong> in biotech, genomics,
+            or computational biology — remote or based in Baja California, MX.
+          </p>
+          <p lang="es" class="text-[1.0625rem] leading-relaxed text-slate-700 prose-serif">
+            Estoy abierto a <strong class="font-600 text-ink">colaboración académica</strong>,
+            <strong class="font-600 text-ink">consultoría bioinformática independiente</strong> y
+            <strong class="font-600 text-ink">puestos de ingeniería de software</strong> en biotecnología,
+            genómica o biología computacional — remoto o en Baja California, MX.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="mailto:rgomez@cicese.edu.mx" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-600 text-white transition hover:bg-accent-deep">
+              <i data-lucide="mail" class="h-4 w-4"></i> rgomez@cicese.edu.mx
+            </a>
+            <a href="tel:+526462700331" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-500 text-slate-700 transition hover:border-accent/40 hover:text-accent-deep">
+              <i data-lucide="phone" class="h-4 w-4"></i> (+52) 646 270 03 31
+            </a>
+            <a href="mailto:rgomez@cicese.edu.mx?subject=Consulting%20inquiry" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-500 text-slate-700 transition hover:border-accent/40 hover:text-accent-deep">
+              <i data-lucide="calendar" class="h-4 w-4"></i> <span lang="en">Book a consultation</span><span lang="es">Agenda una consulta</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-5xl flex-col items-start justify-between gap-6 px-6 py-12 sm:flex-row sm:items-center">
+      <div>
+        <p class="font-serif text-lg font-600 text-ink">Ricardo Gómez-Reyes, PhD</p>
+        <p class="mt-1 text-sm text-slate-500"><span lang="en">Bioinformatics Engineer · Computational Biologist</span><span lang="es">Ingeniero Bioinformático · Biólogo Computacional</span></p>
+      </div>
+      <div class="flex items-center gap-4 text-slate-500">
+        <a href="mailto:rgomez@cicese.edu.mx" title="Email" class="transition hover:text-accent"><i data-lucide="mail" class="h-5 w-5"></i></a>
+        <a href="https://orcid.org/0000-0002-6173-4986" target="_blank" rel="noopener" title="ORCID" class="transition hover:text-accent"><i data-lucide="badge-check" class="h-5 w-5"></i></a>
+        <a href="https://scholar.google.com/citations?user=Bulb2IIAAAAJ&hl=es" target="_blank" rel="noopener" title="Google Scholar" class="transition hover:text-accent"><i data-lucide="graduation-cap" class="h-5 w-5"></i></a>
+        <a href="https://www.linkedin.com/in/ricardo-gomez-reyes" target="_blank" rel="noopener" title="LinkedIn" class="transition hover:text-accent"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a>
+        <a href="https://github.com/RJEGR" target="_blank" rel="noopener" title="GitHub" class="transition hover:text-accent"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.74-1.56-2.56-.29-5.26-1.28-5.26-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.71 5.4-5.28 5.69.42.36.8 1.08.8 2.18v3.23c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/></svg></a>
+      </div>
+    </div>
+    <div class="border-t border-slate-100">
+      <p class="mx-auto max-w-5xl px-6 py-5 text-xs text-slate-400">
+        <span lang="en">© 2026 Ricardo Gómez-Reyes · Ensenada, Baja California, México · Content CC BY 4.0.</span>
+        <span lang="es">© 2026 Ricardo Gómez-Reyes · Ensenada, Baja California, México · Contenido CC BY 4.0.</span>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+
+    // Mobile menu
+    const btn = document.getElementById('menuBtn');
+    const menu = document.getElementById('mobileMenu');
+    btn.addEventListener('click', () => menu.classList.toggle('hidden'));
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => menu.classList.add('hidden')));
+
+    // Language toggle
+    function setLang(l) {
+      document.documentElement.lang = l;
+      try { localStorage.setItem('siteLang', l); } catch (e) {}
+      document.querySelectorAll('[data-setlang]').forEach((b) => {
+        const on = b.dataset.setlang === l;
+        b.classList.toggle('bg-accent', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('text-slate-500', !on);
+      });
+    }
+    document.querySelectorAll('[data-setlang]').forEach((b) =>
+      b.addEventListener('click', () => setLang(b.dataset.setlang))
+    );
+    let saved = 'en';
+    try { saved = localStorage.getItem('siteLang') || 'en'; } catch (e) {}
+    setLang(saved);
+
+    // Scroll-reveal: gentle fade-up as each section enters the viewport.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sections = document.querySelectorAll('main > section');
+
+    // If the page wasn't visible at load, arm the animation the moment it
+    // becomes visible (and never hide content while it can't be painted).
+    function armAnim() {
+      if (reduce) return;
+      document.documentElement.classList.add('anim-ready');
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') armAnim();
+    });
+
+    if (reduce || !('IntersectionObserver' in window)) {
+      sections.forEach((s) => s.classList.add('in-view'));
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('in-view');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+      sections.forEach((s) => io.observe(s));
+      // Safety net: reveal everything even if the observer never fires.
+      setTimeout(() => sections.forEach((s) => s.classList.add('in-view')), 1500);
+    }
+  </script>
+  <script src="assets/dna-bg.js"></script>
+
+  <!-- ===================== TWEAKS PANEL ===================== -->
+  <div id="tweaks-root"></div>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" src="assets/tweaks-panel.jsx"></script>
+  <script type="text/babel">
+    const DNA_TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "intensity": 0.4,
+      "cellSize": 16,
+      "orderSpeed": "gradual",
+      "spotRadius": 180,
+      "spotStrength": 0.55,
+      "drift": true,
+      "palette": [
+        "#0E7C7B",
+        "#1B4965",
+        "#C95B39",
+        "#2F8FB3"
+      ]
+    }/*EDITMODE-END*/;
+
+    const ORDER_SPAN = { 'rápido': 0.4, 'medio': 0.7, 'gradual': 1.0 };
+
+    function DNATweaks() {
+      const [t, setTweak] = useTweaks(DNA_TWEAK_DEFAULTS);
+
+      React.useEffect(() => {
+        if (!window.DNAField) return;
+        window.DNAField.setParams({
+          intensity: t.intensity,
+          cellSize: t.cellSize,
+          orderSpan: ORDER_SPAN[t.orderSpeed] || 0.7,
+          spotRadius: t.spotRadius,
+          spotStrength: t.spotStrength,
+          drift: t.drift,
+          palette: t.palette
+        });
+      }, [t]);
+
+      return (
+        <TweaksPanel title="Tweaks">
+          <TweakSection label="Fondo de ADN" />
+          <TweakSlider label="Intensidad" value={t.intensity} min={0.4} max={2.5} step={0.1}
+            onChange={(v) => setTweak('intensity', v)} />
+          <TweakSlider label="Densidad" value={t.cellSize} min={16} max={40} step={1} unit="px"
+            onChange={(v) => setTweak('cellSize', v)} />
+          <TweakRadio label="Velocidad de orden" value={t.orderSpeed}
+            options={['rápido', 'medio', 'gradual']}
+            onChange={(v) => setTweak('orderSpeed', v)} />
+
+          <TweakSection label="Reflector (cursor)" />
+          <TweakSlider label="Radio de luz" value={t.spotRadius} min={80} max={280} step={10} unit="px"
+            onChange={(v) => setTweak('spotRadius', v)} />
+          <TweakSlider label="Fuerza de luz" value={t.spotStrength} min={0.2} max={0.9} step={0.05}
+            onChange={(v) => setTweak('spotStrength', v)} />
+          <TweakToggle label="Movimiento (shimmer)" value={t.drift}
+            onChange={(v) => setTweak('drift', v)} />
+
+          <TweakSection label="Color (A·T·G·C)" />
+          <TweakColor label="Paleta" value={t.palette}
+            options={[
+              ['#0E7C7B', '#1B4965', '#C95B39', '#2F8FB3'],
+              ['#2780E3', '#9B59B6', '#E76F51', '#17A2B8'],
+              ['#1F8A5B', '#475569', '#D9763E', '#2F8FB3'],
+              ['#334155', '#64748B', '#94A3B8', '#0E7C7B']
+            ]}
+            onChange={(v) => setTweak('palette', v)} />
+        </TweaksPanel>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('tweaks-root')).render(<DNATweaks />);
+  </script>
+</body>
+</html>
